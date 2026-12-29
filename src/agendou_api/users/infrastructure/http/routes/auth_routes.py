@@ -7,6 +7,7 @@ from agendou_api.shared.infrastructure.security.pyjwt_token_provider import PyJw
 from agendou_api.users.application.commands.authenticate_user_use_case import (
     AmbiguousCompanyError,
     AuthenticateUserUseCase,
+    CompanyBlockedError,
 )
 from agendou_api.users.application.commands.register_user_use_case import RegisterUserUseCase
 from agendou_api.users.application.commands.request_password_reset_use_case import (
@@ -74,6 +75,11 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Vários cadastros com este e-mail; informe company_id.",
+        ) from e
+    except CompanyBlockedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Empresa bloqueada",
         ) from e
     except ValueError as e:
         raise HTTPException(

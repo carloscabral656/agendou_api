@@ -1,6 +1,9 @@
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from agendou_api.companies.infrastructure.persistence.repositories import (
+    SqlAlchemyCompanyRepository,
+)
 from agendou_api.config.settings import Settings, get_settings
 from agendou_api.shared.infrastructure.database.session import get_async_session
 from agendou_api.shared.infrastructure.security.bcrypt_password_hasher import BcryptPasswordHasher
@@ -41,6 +44,12 @@ def get_user_repository(
     return SqlAlchemyUserRepository(session)
 
 
+def get_user_company_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> SqlAlchemyCompanyRepository:
+    return SqlAlchemyCompanyRepository(session)
+
+
 def get_register_user_use_case(
     repo: SqlAlchemyUserRepository = Depends(get_user_repository),
     hasher: BcryptPasswordHasher = Depends(get_password_hasher),
@@ -50,9 +59,10 @@ def get_register_user_use_case(
 
 def get_authenticate_user_use_case(
     repo: SqlAlchemyUserRepository = Depends(get_user_repository),
+    companies: SqlAlchemyCompanyRepository = Depends(get_user_company_repository),
     hasher: BcryptPasswordHasher = Depends(get_password_hasher),
 ) -> AuthenticateUserUseCase:
-    return AuthenticateUserUseCase(repo, hasher)
+    return AuthenticateUserUseCase(repo, companies, hasher)
 
 
 def get_update_profile_use_case(

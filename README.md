@@ -31,6 +31,24 @@ poetry run alembic upgrade head
 poetry run uvicorn agendou_api.main:app --reload
 ```
 
+## Testes
+
+Os testes **apagam e recriam** o schema `public` do banco indicado, então use um banco só para eles. O nome precisa terminar em `_test`.
+
+```bash
+docker compose exec postgres createdb -U admin agendou_test
+TEST_DATABASE_URL=postgresql+asyncpg://admin:admin123@localhost:5432/agendou_test poetry run pytest
+```
+
+## Reservas no banco
+
+Requer PostgreSQL 15 ou superior, com a extensão `btree_gist` (já vem na imagem do `docker-compose.yaml`).
+
+- **Horários livres:** `SELECT * FROM available_slots(company_id, unit_id, service_id, dia)`. Só aparece horário se houver cadastro em `service_units`, `service_staff`, `business_hours` e `staff_working_hours`. Em `weekday`, 0 é domingo.
+- **Reservar:** grave em `appointments` os valores devolvidos pela função, incluindo `blocked_from` e `blocked_until` (a reserva mais os intervalos do serviço).
+- **Reserva dupla:** o banco recusa com o erro `23P01`. Ofereça outro horário.
+- **Repetição do mesmo pedido:** envie `idempotency_key` e use `ON CONFLICT (company_id, idempotency_key) DO NOTHING`.
+
 ## Exemplo de rota protegida por role
 
 `GET /auth/admin-only-example` exige `company_admin` ou `super_admin`.
