@@ -22,7 +22,13 @@ def _to_domain(row: UserModel) -> User:
     )
 
 
+def _normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
 class SqlAlchemyUserRepository:
+    """Emails are stored and looked up in lowercase."""
+
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
@@ -32,7 +38,7 @@ class SqlAlchemyUserRepository:
         return _to_domain(row) if row else None
 
     async def get_by_company_and_email(self, company_id: UUID | None, email: str) -> User | None:
-        stmt = select(UserModel).where(UserModel.email == email)
+        stmt = select(UserModel).where(UserModel.email == _normalize_email(email))
         if company_id is not None:
             stmt = stmt.where(UserModel.company_id == company_id)
         else:
@@ -42,14 +48,16 @@ class SqlAlchemyUserRepository:
         return _to_domain(row) if row else None
 
     async def list_by_email(self, email: str) -> list[User]:
-        result = await self._session.execute(select(UserModel).where(UserModel.email == email))
+        result = await self._session.execute(
+            select(UserModel).where(UserModel.email == _normalize_email(email))
+        )
         return [_to_domain(r) for r in result.scalars().all()]
 
     async def save(self, user: User) -> User:
         model = UserModel(
             company_id=user.company_id,
             full_name=user.full_name,
-            email=user.email,
+            email=_normalize_email(user.email),
             phone=user.phone,
             password_hash=user.password_hash,
             role=user.role,
